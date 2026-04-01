@@ -1,0 +1,10 @@
+flask>=2.3.0
+gtts>=2.4.0
+pydub>=0.25.1
+librosa>=0.10.0
+soundfile>=0.12.1
+numpy>=1.24.0
+transformers>=4.35.0
+torch>=2.0.0
+vaderSentiment>=3.3.2
+textblob>=0.17.0

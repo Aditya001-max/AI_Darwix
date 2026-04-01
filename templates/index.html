@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Empathy Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:        #080a0f;
+      --bg2:       #0e1118;
+      --bg3:       #141820;
+      --border:    rgba(255,255,255,0.07);
+      --text:      #e8e4dc;
+      --muted:     #6b7080;
+      --accent:    #c8a96e;
+      --accent2:   #7eb8d4;
+
+      /* emotion palette */
+      --joy:       #FFD700;
+      --surprise:  #FF8C00;
+      --anger:     #DC143C;
+      --fear:      #9B59B6;
+      --sadness:   #4169E1;
+      --disgust:   #6B8E23;
+      --neutral:   #708090;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Instrument Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Noise grain overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* ── Layout ── */
+    .shell {
+      position: relative; z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 2rem 6rem;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 3.5rem 0 2.5rem;
+      display: flex; align-items: flex-start; gap: 1.25rem;
+    }
+
+    .logo-mark {
+      width: 46px; height: 46px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent) 0%, #e8b87d 100%);
+      border-radius: 12px;
+      display: grid; place-items: center;
+      font-size: 1.4rem;
+      box-shadow: 0 4px 24px rgba(200,169,110,0.35);
+      animation: pulse-logo 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-logo {
+      0%,100% { box-shadow: 0 4px 24px rgba(200,169,110,0.35); }
+      50%      { box-shadow: 0 4px 40px rgba(200,169,110,0.6); }
+    }
+
+    .header-text h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2rem;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .header-text h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .header-text p {
+      margin-top: 0.35rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+      letter-spacing: 0.01em;
+    }
+
+    /* ── Input card ── */
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      margin-bottom: 1.5rem;
+      transition: border-color 0.3s;
+    }
+
+    .card:focus-within {
+      border-color: rgba(200,169,110,0.3);
+    }
+
+    .card-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 1rem;
+      line-height: 1.65;
+      padding: 1rem 1.1rem;
+      resize: vertical;
+      min-height: 130px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    textarea::placeholder { color: var(--muted); }
+
+    textarea:focus {
+      border-color: rgba(200,169,110,0.4);
+      box-shadow: 0 0 0 3px rgba(200,169,110,0.08);
+    }
+
+    /* ── Quick examples ── */
+    .examples {
+      display: flex; flex-wrap: wrap; gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .ex-chip {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.3rem 0.85rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .ex-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(200,169,110,0.06);
+    }
+
+    /* ── Submit button ── */
+    .btn-wrap {
+      margin-top: 1.25rem;
+      display: flex; justify-content: flex-end;
+    }
+
+    #synthesize-btn {
+      background: linear-gradient(135deg, var(--accent) 0%, #e0c07a 100%);
+      color: #1a1206;
+      font-family: 'Instrument Sans', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: none;
+      border-radius: 10px;
+      padding: 0.75rem 2rem;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+      box-shadow: 0 4px 20px rgba(200,169,110,0.3);
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+
+    #synthesize-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 28px rgba(200,169,110,0.45);
+    }
+
+    #synthesize-btn:active { transform: translateY(0); }
+    #synthesize-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-icon { font-size: 1rem; }
+
+    /* ── Loading spinner ── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(26,18,6,0.3);
+      border-top-color: #1a1206;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Result card ── */
+    #result-section { display: none; }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-width: 560px) {
+      .result-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── Emotion badge ── */
+    .emotion-display {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; gap: 1rem;
+      padding: 1.25rem 1.5rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg3);
+      transition: border-color 0.5s, background 0.5s;
+    }
+
+    .emotion-emoji {
+      font-size: 2.5rem;
+      animation: pop-in 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+    }
+
+    @keyframes pop-in {
+      0%  { transform: scale(0.3); opacity: 0; }
+      100%{ transform: scale(1);   opacity: 1; }
+    }
+
+    .emotion-meta { flex: 1; }
+
+    .emotion-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+      text-transform: capitalize;
+      transition: color 0.5s;
+    }
+
+    .emotion-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.1rem;
+    }
+
+    /* ── Intensity bar ── */
+    .intensity-bar-wrap { margin-top: 0.6rem; }
+
+    .intensity-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex; justify-content: space-between;
+      margin-bottom: 0.35rem;
+    }
+
+    .intensity-track {
+      height: 4px;
+      background: var(--bg);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .intensity-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.8s cubic-bezier(0.23,1,0.32,1), background 0.5s;
+      width: 0%;
+    }
+
+    /* ── Param meter ── */
+    .param-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+    }
+
+    .param-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .param-value {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.9rem;
+      letter-spacing: -0.03em;
+      transition: color 0.4s;
+    }
+
+    .param-bar {
+      margin-top: 0.6rem;
+      height: 3px;
+      background: var(--bg);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .param-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.8s cubic-bezier(0.23,1,0.32,1), background 0.5s;
+    }
+
+    .param-delta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.3rem;
+    }
+
+    /* ── Emotion scores chart ── */
+    .scores-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+      grid-column: 1 / -1;
+    }
+
+    .score-row {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.3rem 0;
+    }
+
+    .score-emotion {
+      width: 72px;
+      font-size: 0.78rem;
+      text-transform: capitalize;
+      color: var(--muted);
+      display: flex; align-items: center; gap: 0.3rem;
+    }
+
+    .score-track {
+      flex: 1;
+      height: 6px;
+      background: var(--bg);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .score-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.8s cubic-bezier(0.23,1,0.32,1);
+    }
+
+    .score-pct {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      width: 36px;
+      text-align: right;
+    }
+
+    /* ── Audio player ── */
+    .audio-card {
+      grid-column: 1 / -1;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+    }
+
+    .audio-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    audio {
+      width: 100%;
+      height: 40px;
+      outline: none;
+      border-radius: 8px;
+      accent-color: var(--accent);
+    }
+
+    .audio-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 0.6rem;
+    }
+
+    .audio-download {
+      font-size: 0.78rem;
+      color: var(--accent);
+      text-decoration: none;
+      border: 1px solid rgba(200,169,110,0.25);
+      border-radius: 6px;
+      padding: 0.25rem 0.65rem;
+      transition: background 0.2s;
+    }
+
+    .audio-download:hover { background: rgba(200,169,110,0.1); }
+
+    /* ── Waveform canvas ── */
+    #waveform {
+      width: 100%; height: 48px;
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    /* ── Error toast ── */
+    #error-toast {
+      display: none;
+      background: rgba(220,20,60,0.15);
+      border: 1px solid rgba(220,20,60,0.3);
+      border-radius: 10px;
+      padding: 0.85rem 1.25rem;
+      font-size: 0.88rem;
+      color: #ff8fa3;
+      margin-top: 1rem;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding-top: 3rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Reveal animation ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      animation: reveal-up 0.5s ease forwards;
+    }
+
+    @keyframes reveal-up {
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <header>
+   
+    <div class="logo-mark">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+    <rect x="9" y="2" width="6" height="12" rx="3"
+      stroke="black" stroke-width="2"/>
+    <path d="M5 10v2a7 7 0 0 0 14 0v-2"
+      stroke="black" stroke-width="2"/>
+    <line x1="12" y1="19" x2="12" y2="22"
+      stroke="black" stroke-width="2"/>
+  </svg>
+</div>
+    <div class="header-text">
+      <h1>The <em>Empathy</em> Engine</h1>
+      <p>Emotionally intelligent text-to-speech · Detects feeling, modulates voice</p>
+    </div>
+  </header>
+
+  <!-- Input Card -->
+  <div class="card">
+    <div class="card-label">Input Text</div>
+    <textarea
+      id="text-input"
+      placeholder="Type something… and listen to how the voice changes with the emotion."
+      maxlength="1000"
+    ></textarea>
+    
+    <div class="btn-wrap">
+      <button id="synthesize-btn" onclick="synthesize()">
+        <div class="spinner" id="spinner"></div>
+        <span class="btn-icon" id="btn-icon">✦</span>
+        <span id="btn-label">Synthesize Voice</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div id="error-toast"></div>
+
+  <!-- Result -->
+  <div id="result-section">
+    <div class="result-grid">
+
+      <!-- Emotion badge -->
+      <div class="emotion-display" id="emotion-display">
+        <div class="emotion-emoji" id="emotion-emoji">😐</div>
+        <div class="emotion-meta">
+          <div class="emotion-name" id="emotion-name">neutral</div>
+          <div class="emotion-desc" id="emotion-desc">Clear, balanced, measured</div>
+          <div class="intensity-bar-wrap">
+            <div class="intensity-label">
+              <span>Intensity</span>
+              <span id="intensity-pct">—</span>
+            </div>
+            <div class="intensity-track">
+              <div class="intensity-fill" id="intensity-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rate -->
+      <div class="param-card">
+        <div class="param-label">Rate (Speed)</div>
+        <div class="param-value" id="param-rate">1.00×</div>
+        <div class="param-bar"><div class="param-fill" id="rate-fill" style="width:50%"></div></div>
+        <div class="param-delta" id="rate-delta">neutral</div>
+      </div>
+
+      <!-- Pitch -->
+      <div class="param-card">
+        <div class="param-label">Pitch</div>
+        <div class="param-value" id="param-pitch">1.00×</div>
+        <div class="param-bar"><div class="param-fill" id="pitch-fill" style="width:50%"></div></div>
+        <div class="param-delta" id="pitch-delta">neutral</div>
+      </div>
+
+      <!-- Volume -->
+      <div class="param-card">
+        <div class="param-label">Volume</div>
+        <div class="param-value" id="param-volume">1.00×</div>
+        <div class="param-bar"><div class="param-fill" id="volume-fill" style="width:50%"></div></div>
+        <div class="param-delta" id="volume-delta">neutral</div>
+      </div>
+
+      <!-- Emotion scores -->
+      <div class="scores-card" id="scores-card">
+        <div class="param-label">Emotion Breakdown</div>
+        <div id="scores-list"></div>
+      </div>
+
+      <!-- Audio player -->
+      <div class="audio-card" id="audio-card">
+        <div class="audio-title">Generated Audio</div>
+        <canvas id="waveform"></canvas>
+        <audio id="audio-player" controls preload="auto"></audio>
+        <div class="audio-meta">
+          <span style="font-size:0.78rem; color:var(--muted)" id="audio-params-label"></span>
+          <a id="audio-download" class="audio-download" download>↓ Download</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>Empathy Engine &middot; Built for the AI Voice Challenge</footer>
+
+</div>
+
+<script>
+  const EMOTION_COLORS = {
+    joy:      '#FFD700',
+    surprise: '#FF8C00',
+    anger:    '#DC143C',
+    fear:     '#9B59B6',
+    sadness:  '#4169E1',
+    disgust:  '#6B8E23',
+    neutral:  '#708090',
+  };
+
+  const EMOTION_EMOJIS = {
+    joy:'😊', surprise:'😲', anger:'😠', fear:'😨',
+    sadness:'😢', disgust:'🤢', neutral:'😐',
+  };
+
+  function setExample(el) {
+    document.getElementById('text-input').value = el.textContent.trim();
+  }
+
+  async function synthesize() {
+    const text = document.getElementById('text-input').value.trim();
+    if (!text) { showError('Please enter some text first.'); return; }
+
+    setLoading(true);
+    hideError();
+    document.getElementById('result-section').style.display = 'none';
+
+    try {
+      const res = await fetch('/synthesize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Server error');
+      renderResult(data);
+    } catch (e) {
+      showError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderResult(data) {
+    const { emotion, emotion_scores, intensity, voice_params, audio_url } = data;
+    const color = EMOTION_COLORS[emotion] || '#708090';
+    const emoji = EMOTION_EMOJIS[emotion] || '😐';
+
+    // ── Emotion display ──
+    document.getElementById('emotion-emoji').textContent = emoji;
+    document.getElementById('emotion-name').textContent = emotion;
+    document.getElementById('emotion-name').style.color = color;
+    document.getElementById('emotion-desc').textContent = voice_params.description || '';
+    document.getElementById('emotion-display').style.borderColor = color + '40';
+    document.getElementById('emotion-display').style.background =
+      `linear-gradient(135deg, var(--bg3) 0%, ${color}0d 100%)`;
+
+    // intensity bar
+    const intPct = Math.round(intensity * 100);
+    document.getElementById('intensity-pct').textContent = intPct + '%';
+    setTimeout(() => {
+      document.getElementById('intensity-fill').style.width = intPct + '%';
+      document.getElementById('intensity-fill').style.background = color;
+    }, 80);
+
+    // ── Param cards ──
+    updateParam('rate',   voice_params.rate,   color);
+    updateParam('pitch',  voice_params.pitch,  color);
+    updateParam('volume', voice_params.volume, color);
+
+    // ── Scores ──
+    const scoreEntries = Object.entries(emotion_scores || {})
+      .sort((a, b) => b[1] - a[1]);
+    const scoresList = document.getElementById('scores-list');
+    scoresList.innerHTML = scoreEntries.map(([em, sc]) => `
+      <div class="score-row">
+        <div class="score-emotion">
+          ${EMOTION_EMOJIS[em] || '·'} ${em}
+        </div>
+        <div class="score-track">
+          <div class="score-fill" data-pct="${Math.round(sc*100)}"
+            style="width:0%; background:${EMOTION_COLORS[em] || '#708090'}">
+          </div>
+        </div>
+        <div class="score-pct">${Math.round(sc*100)}%</div>
+      </div>
+    `).join('');
+
+    // animate bars
+    setTimeout(() => {
+      scoresList.querySelectorAll('.score-fill').forEach(el => {
+        el.style.width = el.dataset.pct + '%';
+      });
+    }, 100);
+
+    // ── Audio ──
+    const player = document.getElementById('audio-player');
+    const ts = Date.now();
+    player.src = audio_url + '?t=' + ts;
+    document.getElementById('audio-download').href = audio_url;
+    document.getElementById('audio-params-label').textContent =
+      `rate ${voice_params.rate}× · pitch ${voice_params.pitch}× · vol ${voice_params.volume}×`;
+
+    player.oncanplaythrough = () => drawWaveform(color);
+    player.load();
+
+    // ── Show section ──
+    const section = document.getElementById('result-section');
+    section.style.display = 'block';
+    section.classList.remove('reveal');
+    void section.offsetWidth;
+    section.classList.add('reveal');
+  }
+
+  function updateParam(name, value, color) {
+    const el = document.getElementById('param-' + name);
+    const fill = document.getElementById(name + '-fill');
+    const delta = document.getElementById(name + '-delta');
+
+    el.textContent = value.toFixed(2) + '×';
+    el.style.color = color;
+
+    // Map 0.5–2.0 range to 0–100%
+    const pct = Math.min(100, Math.max(0, ((value - 0.5) / 1.5) * 100));
+    setTimeout(() => {
+      fill.style.width = pct + '%';
+      fill.style.background = color;
+    }, 80);
+
+    const diff = value - 1.0;
+    delta.textContent = diff > 0.02 ? `+${(diff*100).toFixed(0)}% above normal`
+                      : diff < -0.02 ? `${(diff*100).toFixed(0)}% below normal`
+                      : 'at baseline';
+  }
+
+  function drawWaveform(color) {
+    const canvas = document.getElementById('waveform');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width = canvas.offsetWidth;
+    const H = canvas.height = 48;
+    ctx.clearRect(0, 0, W, H);
+
+    const bars = 80;
+    const barW = (W / bars) * 0.6;
+    const gap  = (W / bars) * 0.4;
+
+    for (let i = 0; i < bars; i++) {
+      const x = i * (barW + gap);
+      const h = 6 + Math.abs(Math.sin(i * 0.35 + Date.now() * 0.001)) * (H * 0.6)
+               + Math.random() * H * 0.2;
+      const y = (H - h) / 2;
+
+      const alpha = 0.4 + 0.6 * (h / H);
+      ctx.fillStyle = color + Math.round(alpha * 255).toString(16).padStart(2,'0');
+      ctx.beginPath();
+      ctx.roundRect(x, y, barW, h, 2);
+      ctx.fill();
+    }
+  }
+
+  function setLoading(on) {
+    const btn = document.getElementById('synthesize-btn');
+    const spinner = document.getElementById('spinner');
+    const icon = document.getElementById('btn-icon');
+    const label = document.getElementById('btn-label');
+
+    btn.disabled = on;
+    spinner.style.display = on ? 'block' : 'none';
+    icon.style.display = on ? 'none' : 'inline';
+    label.textContent = on ? 'Synthesizing…' : 'Synthesize Voice';
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-toast');
+    el.textContent = '⚠️ ' + msg;
+    el.style.display = 'block';
+  }
+
+  function hideError() {
+    document.getElementById('error-toast').style.display = 'none';
+  }
+
+  // Enter to submit (Shift+Enter = newline)
+  document.getElementById('text-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      synthesize();
+    }
+  });
+</script>
+</body>
+</html>
