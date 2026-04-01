@@ -6,17 +6,14 @@
 ![Flask](https://img.shields.io/badge/Flask-2.3%2B-green)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
-<h2>Demo View</h2> 
+## Demo View
+![Demo](Output/image1.png)
 
-![Output](Output\image1.png) 
+## Input Given
+![Input](Output/image2.png)
 
-<h2>Input Given</h2> 
-
-![Output](Output\image2.png) 
-<h2>Output</h2> 
-
-![Output](Output\image3.png)    
-
+## Output
+![Output](Output/image3.png)
 ---
 
 ## What It Does
