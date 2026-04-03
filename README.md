@@ -63,7 +63,7 @@ sudo apt install ffmpeg
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/YOUR_USERNAME/empathy-engine.git
+git clone https://github.com/Aditya001-max/AI_Darwix
 cd empathy-engine
 ```
 
